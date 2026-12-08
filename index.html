@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Header & Cookie Checker</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #fff7ed;
+      color: #1e293b;
+      margin: 0;
+      padding: 30px 16px;
+    }
+    .wrap {
+      max-width: 680px;
+      margin: auto;
+      background: #ffffff;
+      border: 1px solid #fed7aa;
+      border-radius: 10px;
+      padding: 24px;
+    }
+    h3 {
+      margin-top: 0;
+      color: #9a3412;
+    }
+    .form-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    input {
+      flex: 1;
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    button {
+      padding: 9px 16px;
+      border: none;
+      border-radius: 6px;
+      background: #ea580c;
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #c2410c;
+    }
+    .card {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 14px 16px;
+      line-height: 1.8;
+      font-size: 14px;
+    }
+    .aman {
+      color: #15803d;
+      font-weight: bold;
+    }
+    .kurang {
+      color: #b91c1c;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="wrap">
+    <h3>Web Security Header & Cookie Checker</h3>
+    <p style="margin-top:0; color:#64748b; font-size:14px;">Cek header keamanan dasar dan atribut cookie dari sebuah URL.</p>
+
+    <div class="form-row">
+      <input id="url" type="text" placeholder="silahkan masukan url">
+      <button onclick="cek()">Cek</button>
+    </div>
+
+    <div id="hasil"></div>
+  </div>
+
+  <script>
+    async function cek() {
+      const url = document.getElementById('url').value.trim();
+      const hasil = document.getElementById('hasil');
+
+      if (!url) {
+        hasil.innerHTML = '<div class="card">Isi URL dulu ya.</div>';
+        return;
+      }
+
+      hasil.innerHTML = '<div class="card">Mengecek...</div>';
+
+      const res = await fetch('/cek', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: url })
+      });
+
+      const data = await res.json();
+
+      if (data.error) {
+        hasil.innerHTML = '<div class="card"><span class="kurang">' + data.error + '</span></div>';
+        return;
+      }
+
+      const h = data.headers;
+      const cookie = h['set-cookie'] || '';
+
+      const csp = h['content-security-policy']
+        ? '<span class="aman">Ada</span>'
+        : '<span class="kurang">Tidak ada - rawan XSS</span>';
+
+      const xframe = h['x-frame-options']
+        ? '<span class="aman">Ada</span>'
+        : '<span class="kurang">Tidak ada - rawan Clickjacking</span>';
+
+      const hsts = h['strict-transport-security']
+        ? '<span class="aman">Ada</span>'
+        : '<span class="kurang">Tidak ada - koneksi bisa turun ke HTTP</span>';
+
+      const httponly = cookie.toLowerCase().includes('httponly')
+        ? '<span class="aman">Ada</span>'
+        : '<span class="kurang">Tidak ada</span>';
+
+      const secure = cookie.toLowerCase().includes('secure')
+        ? '<span class="aman">Ada</span>'
+        : '<span class="kurang">Tidak ada</span>';
+
+      const samesite = cookie.toLowerCase().includes('samesite')
+        ? '<span class="aman">Ada</span>'
+        : '<span class="kurang">Tidak ada</span>';
+
+      hasil.innerHTML =
+        '<div class="card">' +
+          '<b>Target:</b> ' + data.url + ' <b>(Status: ' + data.status + ')</b><hr style="border:0; border-top:1px solid #e2e8f0; margin:10px 0;">' +
+          '<b>Content-Security-Policy:</b> ' + csp + '<br>' +
+          '<b>X-Frame-Options:</b> ' + xframe + '<br>' +
+          '<b>Strict-Transport-Security:</b> ' + hsts + '<br>' +
+          '<b>Cookie:</b> ' + (cookie ? cookie : 'Tidak ada Set-Cookie') + '<br>' +
+          '<b>HttpOnly:</b> ' + httponly + '<br>' +
+          '<b>Secure:</b> ' + secure + '<br>' +
+          '<b>SameSite:</b> ' + samesite +
+        '</div>';
+    }
+  </script>
+
+</body>
+</html>
